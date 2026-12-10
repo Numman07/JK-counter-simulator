@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Interactive J-K Counter Simulator</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+      <link rel="stylesheet" href="css/style.css" />
+    <meta name="description" content="Interactive 3-bit J-K flip-flop counter simulator — asynchronous (ripple) and synchronous counters, with live circuit, timing diagram and truth table." />
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>Interactive J-K Counter Simulator</h1>
+        <p class="lede">A hands-on digital logic lab in the browser. Build 2, 3 and 4-bit counters from
+        J-K flip-flops, pulse the clock, and watch the circuit, the timing diagram and the state
+        table respond — including the ripple delay and transient states you normally only catch
+        on an oscilloscope.</p>
+        <div class="chips">
+          <span class="chip"><b>JK</b>&nbsp; flip-flops</span>
+          <span class="chip">Asynchronous · ripple</span>
+          <span class="chip">Synchronous</span>
+          <span class="chip">Count up / down</span>
+          <span class="chip">Timing diagrams</span>
+          <span class="chip">State tables</span>
+        </div>
+      </header>
+
+      <!-- ============ SIMULATOR ============ -->
+      <section aria-label="Counter simulator">
+        <div class="panel controls">
+          <div class="ctl-row">
+            <div class="ctl-group">
+              <span class="ctl-label" id="lbl-mode">Counter type</span>
+              <div class="seg" role="group" aria-labelledby="lbl-mode" id="segMode">
+                <button type="button" data-mode="async" class="on">Asynchronous · ripple</button>
+                <button type="button" data-mode="sync">Synchronous</button>
+              </div>
+            </div>
+            <div class="ctl-group">
+              <span class="ctl-label" id="lbl-bits">Flip-flops</span>
+              <div class="seg" role="group" aria-labelledby="lbl-bits" id="segBits">
+                <button type="button" data-bits="2">2-bit</button>
+                <button type="button" data-bits="3" class="on">3-bit</button>
+                <button type="button" data-bits="4">4-bit</button>
+              </div>
+            </div>
+            <div class="ctl-group">
+              <span class="ctl-label" id="lbl-dir">Direction</span>
+              <div class="seg" role="group" aria-labelledby="lbl-dir" id="segDir">
+                <button type="button" data-dir="up" class="on">Count up</button>
+                <button type="button" data-dir="down">Count down</button>
+              </div>
+            </div>
+          </div>
+          <div class="transport">
+            <button type="button" class="btn primary" id="btnPulse">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l2.5-7 4 14L16 12h5"/></svg>
+              Pulse clock
+            </button>
+            <button type="button" class="btn" id="btnAuto" aria-pressed="false">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4l14 8-14 8z"/></svg>
+              <span id="autoLabel">Auto run</span>
+            </button>
+            <button type="button" class="btn" id="btnReset">Reset</button>
+            <span class="pulse-count">Clock pulses: <b id="pulseCount">0</b></span>
+            <span class="text-muted-sm">Press <kbd>Space</kbd> to pulse</span>
+            <div class="speed">
+              <label for="speed">Speed</label>
+              <input type="range" id="speed" min="600" max="3000" step="100" value="1200" />
+              <output id="speedOut" for="speed">1 pulse / 1.2 s</output>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel mt-18">
+          <div class="panel-head">
+            <h2 id="circuitTitle">Circuit — 3-bit asynchronous up counter</h2>
+            <p id="circuitNote">Each flip-flop is clocked by the previous output, so the count ripples through the chain.</p>
+          </div>
+          <div class="circuit-wrap" id="circuitWrap" role="img" aria-label="Live circuit diagram of the counter"></div>
+        </div>
+
+        <div class="grid-2 mt-18">
+          <div class="panel">
+            <div class="panel-head"><h2>Output</h2><p>Seven-segment display &amp; bit LEDs</p></div>
+            <div class="readout-flex">
+              <div class="seg-display" id="segDisplay" aria-label="Seven segment display"></div>
+              <div class="readout-nums">
+                <div class="row"><span class="k">Decimal</span><span class="v" id="outDec">0</span></div>
+                <div class="row"><span class="k">Binary</span><span class="v" id="outBin">000</span></div>
+                <div class="row"><span class="k">Hex</span><span class="v" id="outHex">0</span></div>
+              </div>
+            </div>
+            <div class="led-row" id="ledRow"></div>
+            <div class="seq-strip-wrap">
+              <div class="seq-strip-label">Counting order — follow the highlighted number</div>
+              <div class="seq-strip" id="seqStrip"></div>
+              <p class="next-line" id="nextLine"></p>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><h2>Count sequence</h2><p id="seqNote">Present state is highlighted; → shows the next count.</p></div>
+            <div class="table-scroll">
+              <table aria-label="Counter state table">
+                <thead><tr><th>Decimal</th><th class="mono" id="seqBitsHead">Q₂ Q₁ Q₀</th><th>Next</th></tr></thead>
+                <tbody id="seqBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-2 mt-18">
+          <div class="panel">
+            <div class="panel-head"><h2>Timing diagram</h2><p>Updates with every clock pulse</p></div>
+            <div class="wave-wrap" id="waveWrap"></div>
+            <p class="text-muted-md mt-10" id="waveNote">
+              Flip-flops here are negative-edge triggered: outputs change just after the clock falls.
+              In ripple mode each stage switches a little later than the one before it. The LEDs and the 7-segment display always show the settled count — the ripple is drawn in this waveform and written in the event log, so the readout itself never flickers through the in-between states.
+            </p>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><h2>Event log</h2><p>Every pulse, decoded</p></div>
+            <ul class="log" id="logList"></ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ PLAYGROUND ============ -->
+      <section aria-label="J-K flip-flop playground">
+        <div class="panel">
+          <div class="panel-head">
+            <h2>The J-K flip-flop, on its own</h2>
+            <p>Set J and K, then clock it — this one block is the whole counter's building piece.</p>
+          </div>
+          <div class="pg-flex">
+            <div class="pg-controls">
+              <div class="pg-io"><span class="k">J</span><button type="button" class="toggle-btn on" id="pgJ" aria-pressed="true">1</button><span class="text-muted-md">tap to toggle</span></div>
+              <div class="pg-io"><span class="k">K</span><button type="button" class="toggle-btn on" id="pgK" aria-pressed="true">1</button></div>
+              <button type="button" class="btn primary" id="pgClock">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l2.5-7 4 14L16 12h5"/></svg>
+                Clock pulse
+              </button>
+              <div class="pg-out">
+                <span class="led-dot on icon-30" id="pgLed"></span>
+                <span class="pg-q">Q = <span id="pgQ">0</span></span>
+                <span class="mono-muted">Q&#772; = <span id="pgQb">1</span></span>
+              </div>
+              <p class="pg-status" id="pgStatus"></p>
+            </div>
+            <div class="pg-table">
+              <div class="table-scroll">
+                <table aria-label="J-K flip-flop characteristic table">
+                  <thead><tr><th class="mono">J</th><th class="mono">K</th><th class="mono">Q&#8346;&#8330;&#8321;</th><th>Mode</th></tr></thead>
+                  <tbody>
+                    <tr data-jk="00"><td class="mono">0</td><td class="mono">0</td><td class="mono">Q (unchanged)</td><td>Hold</td></tr>
+                    <tr data-jk="01"><td class="mono">0</td><td class="mono">1</td><td class="mono">0</td><td>Reset</td></tr>
+                    <tr data-jk="10"><td class="mono">1</td><td class="mono">0</td><td class="mono">1</td><td>Set</td></tr>
+                    <tr data-jk="11"><td class="mono">1</td><td class="mono">1</td><td class="mono">Q&#772;</td><td>Toggle</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <p class="text-muted-lg">
+                Characteristic equation: <span class="mono"><b>Q&#8346;&#8330;&#8321; = J·Q&#772; + K&#772;·Q</b></span>.
+                Counters use the toggle mode (J = K = 1): every clock edge flips the output, so each
+                flip-flop divides its clock frequency by two — chain them and you have a binary counter.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ THEORY ============ -->
+      <section aria-label="How the counters work">
+        <div class="note-cols">
+          <div class="panel">
+            <h2>Asynchronous vs synchronous</h2>
+            <div class="table-scroll">
+              <table class="compare" aria-label="Asynchronous versus synchronous counters">
+                <thead><tr><th></th><th>Asynchronous (ripple)</th><th>Synchronous</th></tr></thead>
+                <tbody>
+                  <tr><td>Clocking</td><td>Only the first flip-flop sees the external clock; each stage clocks the next.</td><td>Every flip-flop receives the same clock at the same moment.</td></tr>
+                  <tr><td>Propagation delay</td><td>Adds up: total ≈ n × t<sub>pd</sub> for n bits.</td><td>One flip-flop delay plus one gate delay, whatever the size.</td></tr>
+                  <tr><td>Transient states</td><td>Yes — the count ripples, so brief wrong states appear between counts (watch the event log).</td><td>No — all bits switch together.</td></tr>
+                  <tr><td>Extra hardware</td><td>None. Simplest counter there is.</td><td>AND gates compute each stage's J and K inputs.</td></tr>
+                  <tr><td>Best for</td><td>Frequency division, small counters, low speed.</td><td>Wide counters and high clock speeds.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div class="panel">
+            <h2>Design equations</h2>
+            <p class="text-muted-xl">In toggle mode (J = K = 1) a flip-flop flips on every
+            active edge of <em>its own</em> clock. The two counter types differ only in where that clock — or
+            that enable — comes from:</p>
+            <p class="eq">Ripple, count up:&nbsp; <b>CLK&#8320; = clock</b>,&nbsp; <b>CLK&#7522; = Q&#7522;&#8331;&#8321;</b> &nbsp;(negative-edge triggered)</p>
+            <p class="eq">Ripple, count down:&nbsp; <b>CLK&#7522; = Q&#772;&#7522;&#8331;&#8321;</b></p>
+            <p class="eq">Synchronous, count up:&nbsp; <b>J&#7522; = K&#7522; = Q&#8320;·Q&#8321;·…·Q&#7522;&#8331;&#8321;</b></p>
+            <p class="eq">Synchronous, count down:&nbsp; <b>J&#7522; = K&#7522; = Q&#772;&#8320;·Q&#772;&#8321;·…·Q&#772;&#7522;&#8331;&#8321;</b></p>
+            <p class="text-muted-xl">Read the synchronous rule as a sentence: <em>a bit flips
+            only when every lower bit is 1</em> (or, counting down, when every lower bit is 0). That is exactly
+            how binary addition carries — the circuit is the counting rule, drawn in gates. A 3-bit counter
+            cycles through 2&#179; = 8 states (0–7); in general an n-bit counter is a mod-2&#8319; counter and
+            its last output is the input clock divided by 2&#8319;.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ PORTFOLIO KIT ============ -->
+      <section aria-label="Portfolio kit">
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Put it on your GitHub &amp; LinkedIn</h2>
+            <p>Ready-made text — copy, paste, add your links.</p>
+          </div>
+          <ol class="steps">
+            <li><b>Create a GitHub repo</b> named <span class="mono">jk-counter-simulator</span> and add this page as <span class="mono">index.html</span>.</li>
+            <li><b>Paste the README</b> below into the repo so visitors instantly get what the project does.</li>
+            <li><b>Turn on GitHub Pages</b> (Settings → Pages → deploy from branch) to get a live link, then drop that link into the LinkedIn post.</li>
+          </ol>
+          <div class="copy-head">
+            <h3>README.md</h3>
+            <span class="flex-center-gap"><span class="copy-status" id="statusReadme"></span>
+            <button type="button" class="btn" data-copy="txtReadme" data-status="statusReadme">Copy README</button></span>
+          </div>
+          <textarea class="copybox" id="txtReadme" readonly rows="12"># Interactive J-K Counter Simulator
+
+An interactive web simulator for building and testing binary counters
+from J-K flip-flops — no install, just open the page and start pulsing
+the clock.
+
+## Features
+- 2, 3 and 4-bit counters
+- Asynchronous (ripple) and synchronous modes
+- Count-up and count-down operation
+- Live circuit diagram with signal highlighting
+- Timing (waveform) diagram that updates with every clock pulse
+- State table with the present count highlighted
+- Event log showing transient (ripple) states in asynchronous mode
+- A single J-K flip-flop playground with its characteristic table
+
+## Concepts demonstrated
+- J-K flip-flop characteristic equation: Q(next) = J·Q' + K'·Q
+- Ripple counters: each flip-flop is clocked by the previous output,
+  so total propagation delay = n × t_pd and brief transient states appear
+- Synchronous counters: all flip-flops share one clock, and
+  J_i = K_i = Q_0 · Q_1 · ... · Q_{i-1} for counting up
+
+## Tech
+Single-file HTML, CSS and JavaScript with hand-drawn SVG schematics
+and waveforms. No frameworks, no build step.
+
+## Run it
+Open index.html in any modern browser, or use the live GitHub Pages link.</textarea>
+
+          <div class="copy-head mt-20">
+            <h3>LinkedIn post draft</h3>
+            <span class="flex-center-gap"><span class="copy-status" id="statusLinkedin"></span>
+            <button type="button" class="btn" data-copy="txtLinkedin" data-status="statusLinkedin">Copy post</button></span>
+          </div>
+          <textarea class="copybox" id="txtLinkedin" readonly rows="10">I turned one of my digital electronics lab experiments into an interactive web app: a J-K Counter Simulator.
+
+It simulates 2–4 bit asynchronous (ripple) and synchronous counters built from J-K flip-flops. You can pulse the clock manually or let it auto-run, switch between count-up and count-down, and watch the circuit diagram, timing waveforms and state table update live — including the transient states and ripple delay you normally only catch on an oscilloscope.
+
+Building it helped me connect the theory — characteristic equations, excitation logic, propagation delay — with what actually happens in the hardware.
+
+Live demo: [paste your GitHub Pages link here]
+Code: [paste your GitHub repo link here]
+
+#DigitalElectronics #SequentialCircuits #EngineeringStudent #WebDevelopment</textarea>
+        </div>
+      </section>
+
+      <footer>
+        Built with semantic HTML, separate CSS and JavaScript files — circuit schematics and waveforms are drawn live as SVG,
+        and the counter logic is simulated in JavaScript exactly as the flip-flops behave in hardware.
+      </footer>
+    </main>
+    <script src="js/app.js" defer></script>
+  </body>
+</html>
