@@ -4,8 +4,7 @@ An interactive web simulator for **2 / 3 / 4-bit asynchronous (ripple) and synch
 
 > Built to make sequential logic visible: press a clock pulse and watch the count, the LEDs, the circuit wiring and the waveform all move together — in the correct order, 0 → 1 → 2 → 3 → 4 …
 
-**Live demo:** https://Numman07.github.io/JK-counter-simulator/
-*(replace `Numman07` after you enable GitHub Pages — see Deploy below)*
+
 
 ## Features
 
