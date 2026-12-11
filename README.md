@@ -71,26 +71,6 @@ python3 -m http.server 8000
 # then visit http://localhost:8000
 ```
 
-## Deploy to GitHub Pages
-
-1. Create a public repository on GitHub named `JK-counter-simulator`.
-2. Upload this whole folder (`index.html`, `css/`, `js/`, `README.md`) — or push it with Git:
-
-   ```bash
-   git init
-   git add .
-   git commit -m "Add interactive J-K counter simulator"
-   git branch -M main
-   git remote add origin https://github.com/Numman07/JK-counter-simulator.git
-   git push -u origin main
-   ```
-
-3. In the repo, go to **Settings → Pages**, set Branch to `main` and folder to `/ (root)`, then **Save**.
-4. After 1–2 minutes your site is live at `https://Numman07.github.io/JK-counter-simulator/`
-
-Add that link to LinkedIn (Featured / Projects) and to your CV, for example:
-
-> *Built an Interactive J-K Flip-Flop Counter Simulator (Async & Synchronous, 2/3/4-bit) with live circuit, timing diagram and logic visualisation — HTML, CSS, JavaScript.*
 
 ## Tech stack
 
